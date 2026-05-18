@@ -1,0 +1,163 @@
+{
+  "name": "pl_ingest_bronze_diario",
+  "description": "Pipeline de ingesta incremental diaria al Lakehouse Bronze. Orquesta ventas (SAP BW) y stock (Oracle). Parametrizado: cambiar source_type cuando se confirme el conector SAP.",
+  "properties": {
+    "parameters": {
+      "source_type": {
+        "type": "string",
+        "defaultValue": "simulado",
+        "description": "Tipo de fuente: simulado | sap_bw_openhub | sap_cdc | sap_table | oracle_jdbc"
+      },
+      "hasta_fecha": {
+        "type": "string",
+        "defaultValue": "",
+        "description": "Fecha hasta la que extraer (YYYY-MM-DD). Vacío = ayer."
+      },
+      "modo_backfill": {
+        "type": "bool",
+        "defaultValue": false,
+        "description": "Si true, ignora watermark y extrae el rango completo definido en desde_fecha/hasta_fecha."
+      },
+      "desde_fecha": {
+        "type": "string",
+        "defaultValue": "",
+        "description": "Solo usado en modo_backfill = true. Fecha de inicio (YYYY-MM-DD)."
+      }
+    },
+    "activities": [
+      {
+        "name": "nb_ingest_ventas_stock",
+        "description": "Ejecuta el notebook de ingesta incremental para ventas (SAP BW) y stock (Oracle). El notebook maneja watermark, DQ checks y escritura Delta.",
+        "type": "TreatNotebook",
+        "typeProperties": {
+          "notebookPath": "notebooks/02_ingest_bronze",
+          "parameters": {
+            "source_type": {
+              "value": "@pipeline().parameters.source_type",
+              "type": "Expression"
+            },
+            "hasta_fecha": {
+              "value": "@if(empty(pipeline().parameters.hasta_fecha), formatDateTime(adddays(utcnow(), -1), 'yyyy-MM-dd'), pipeline().parameters.hasta_fecha)",
+              "type": "Expression"
+            },
+            "modo_backfill": {
+              "value": "@pipeline().parameters.modo_backfill",
+              "type": "Expression"
+            },
+            "desde_fecha": {
+              "value": "@pipeline().parameters.desde_fecha",
+              "type": "Expression"
+            }
+          },
+          "sessionTagName": "pricing_mvp_ingest"
+        },
+        "policy": {
+          "timeout": "02:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 300,
+          "secureOutput": false
+        }
+      },
+      {
+        "name": "nb_refresh_silver",
+        "description": "Dispara el refresh de las MLV Silver después de la ingesta Bronze exitosa.",
+        "type": "TreatNotebook",
+        "dependsOn": [
+          {
+            "activity": "nb_ingest_ventas_stock",
+            "dependencyConditions": ["Succeeded"]
+          }
+        ],
+        "typeProperties": {
+          "notebookPath": "notebooks/03_refresh_mlv",
+          "parameters": {
+            "capa": {
+              "value": "silver",
+              "type": "Expression"
+            }
+          },
+          "sessionTagName": "pricing_mvp_refresh"
+        },
+        "policy": {
+          "timeout": "01:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120
+        }
+      },
+      {
+        "name": "nb_refresh_gold",
+        "description": "Dispara el refresh de la MLV Gold después de Silver exitoso.",
+        "type": "TreatNotebook",
+        "dependsOn": [
+          {
+            "activity": "nb_refresh_silver",
+            "dependencyConditions": ["Succeeded"]
+          }
+        ],
+        "typeProperties": {
+          "notebookPath": "notebooks/03_refresh_mlv",
+          "parameters": {
+            "capa": {
+              "value": "gold",
+              "type": "Expression"
+            }
+          },
+          "sessionTagName": "pricing_mvp_refresh"
+        },
+        "policy": {
+          "timeout": "01:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120
+        }
+      },
+      {
+        "name": "nb_ingest_fallido",
+        "description": "Notifica fallo de ingesta. Se ejecuta si el notebook de ingesta falla.",
+        "type": "TreatNotebook",
+        "dependsOn": [
+          {
+            "activity": "nb_ingest_ventas_stock",
+            "dependencyConditions": ["Failed"]
+          }
+        ],
+        "typeProperties": {
+          "notebookPath": "notebooks/04_notify_failure",
+          "parameters": {
+            "pipeline_id": {
+              "value": "pl_ingest_bronze_diario",
+              "type": "Expression"
+            },
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            }
+          }
+        }
+      }
+    ],
+    "triggers": [
+      {
+        "name": "tr_diario_6am",
+        "description": "Trigger diario a las 6am Argentina (UTC-3 = 9am UTC). Asegura que los datos del día anterior estén disponibles antes del inicio del día laboral.",
+        "type": "ScheduleTrigger",
+        "typeProperties": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2024-01-01T09:00:00Z",
+            "timeZone": "UTC",
+            "schedule": {
+              "hours": [9],
+              "minutes": [0]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "comments": {
+    "para_conectar_sap_bw_openhub": "Cambiar source_type a 'sap_bw_openhub' y completar extract_ventas_real() en 02_ingest_bronze.py con el linked service del SAP BW OpenHub connector.",
+    "para_conectar_oracle": "Cambiar source_type a 'oracle_jdbc' y completar extract_stock_real() en 02_ingest_bronze.py con el JDBC URL desde Key Vault.",
+    "modo_backfill": "Para cargar histórico de 24 meses: ejecutar manualmente con modo_backfill=true, desde_fecha='2023-01-01', hasta_fecha='2024-12-31'. Ver notebooks/05_backfill.py."
+  }
+}

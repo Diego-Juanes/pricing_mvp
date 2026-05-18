@@ -1,0 +1,85 @@
+proyecto: pricing_mvp
+cliente: vital
+ambiente: dev  # dev | test | prod
+
+scope:
+  productos:
+    - id: "MAT-001"
+      nombre: "Aceite girasol 1.5L"
+      marca: "Natura"
+      marca_propia: false
+      subcategoria: "Aceites"
+      unidad_medida: "LT"
+      precio_lista: 2850.00
+    - id: "MAT-002"
+      nombre: "Arroz largo fino 1Kg"
+      marca: "Gallo"
+      marca_propia: false
+      subcategoria: "Arroces"
+      unidad_medida: "KG"
+      precio_lista: 1450.00
+    - id: "MAT-003"
+      nombre: "Detergente limon 750ml"
+      marca: "Vital Clean"
+      marca_propia: true
+      subcategoria: "Limpieza"
+      unidad_medida: "LT"
+      precio_lista: 980.00
+
+  tiendas:
+    - id: "T01"
+      id_sap: "S001"
+      id_oracle: "ORC01"
+      nombre: "Vital Palermo"
+      region: "CABA"
+    - id: "T02"
+      id_sap: "S002"
+      id_oracle: "ORC02"
+      nombre: "Vital Lomas"
+      region: "GBA Sur"
+    - id: "T03"
+      id_sap: "S003"
+      id_oracle: "ORC03"
+      nombre: "Vital Quilmes"
+      region: "GBA Sur"
+
+  competidores:
+    - "Makro"
+    - "Diarco"
+    - "Yaguar"
+
+  historia_meses: 24
+
+fuentes:
+  ventas:
+    tipo: sap_bw           # sap_bw | simulado
+    datasource: "0SD_C03"  # a confirmar con cliente
+    frecuencia: daily
+  stock:
+    tipo: oracle_jdbc      # oracle_jdbc | simulado
+    tabla: "WH.STOCK_EOD"  # a confirmar con cliente
+    frecuencia: daily
+  competencia:
+    tipo: manual_upload    # manual_upload | api | simulado
+    path_bronze: "bronze/competencia/"
+    frecuencia: weekly
+  maestro_productos:
+    tipo: sap_bw
+    datasource: "0MATERIAL_ATTR"
+    frecuencia: daily
+
+calidad:
+  precio_min: 0.01
+  precio_max: 999999
+  stock_min: 0
+  gap_competencia_alerta: 0.50  # alertar si gap > 50%
+
+modelo:
+  banda_precio_min: -0.30   # maximo -30% del precio actual
+  banda_precio_max:  0.30   # maximo +30% del precio actual
+  confianza_minima: 0.70
+
+paths:
+  bronze: "data/bronze"
+  silver: "data/silver"
+  gold:   "data/gold"
