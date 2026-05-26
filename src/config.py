@@ -4,9 +4,10 @@ Carga y expone la configuración del proyecto desde proyecto.yml.
 Se importa en todos los notebooks y scripts del proyecto.
 """
 
-import yaml
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any
+
+import yaml
 
 
 def _find_config() -> Path:
@@ -20,10 +21,10 @@ def _find_config() -> Path:
     raise FileNotFoundError("No se encontró config/proyecto.yml")
 
 
-def load_config(env: str = None) -> Dict[str, Any]:
+def load_config(env: str = None) -> dict[str, Any]:
     """Carga el YAML y opcionalmente sobreescribe el ambiente."""
     path = _find_config()
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     if env:
         cfg["ambiente"] = env
@@ -54,9 +55,9 @@ BANDA_MIN        = cfg["modelo"]["banda_precio_min"]
 BANDA_MAX        = cfg["modelo"]["banda_precio_max"]
 
 
-def producto_by_id(id_producto: str) -> Dict:
+def producto_by_id(id_producto: str) -> dict:
     return next((p for p in PRODUCTOS if p["id"] == id_producto), None)
 
 
-def tienda_by_id(id_tienda: str) -> Dict:
+def tienda_by_id(id_tienda: str) -> dict:
     return next((t for t in TIENDAS if t["id"] == id_tienda), None)

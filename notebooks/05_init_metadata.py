@@ -28,13 +28,14 @@
 # AUTOR: ingenieria-datos | pricing-mvp
 # =============================================================================
 
+from datetime import UTC, datetime
+
 from pyspark.sql import SparkSession
-from datetime import datetime, timezone
 
 spark = SparkSession.builder.getOrCreate()
 spark.sql("CREATE SCHEMA IF NOT EXISTS control")
 
-NOW = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+NOW = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
 print("=" * 60)
 print("  Inicializando metastore — MVP Smart Pricing")

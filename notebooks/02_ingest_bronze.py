@@ -27,16 +27,18 @@
 # AUTOR: ingenieria-datos | pricing-mvp
 # =============================================================================
 
-import sys
 import logging
+import sys
 from datetime import date, timedelta
-from pyspark.sql import SparkSession, DataFrame
+
+from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 # Importar módulos del proyecto
 sys.path.insert(0, "/lakehouse/default/Files/src")
-from config import TIENDAS, IDS_PRODUCTO
-from watermark_manager import WatermarkManager   # mismo directorio en Fabric
+from watermark_manager import WatermarkManager  # mismo directorio en Fabric
+
+from config import IDS_PRODUCTO, TIENDAS
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("ingest_bronze")

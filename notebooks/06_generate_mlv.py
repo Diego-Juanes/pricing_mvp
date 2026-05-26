@@ -24,9 +24,8 @@
 # AUTOR: ingenieria-datos | pricing-mvp
 # =============================================================================
 
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
-from typing import Optional
 
 # ── En Fabric: PySpark. En local: pandas para desarrollo/testing ──────────────
 try:
@@ -54,7 +53,7 @@ GOLD_GEN   = ROOT / "gold"   / "generated"
 SILVER_GEN.mkdir(parents=True, exist_ok=True)
 GOLD_GEN.mkdir(parents=True, exist_ok=True)
 
-NOW = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+NOW = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -63,7 +62,7 @@ NOW = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 # Agregar nuevas transformaciones aquí sin tocar el resto
 # ═══════════════════════════════════════════════════════════════
 
-def apply_transform(col_origen: Optional[str], col_destino: str, transform: str, tipo: str) -> str:
+def apply_transform(col_origen: str | None, col_destino: str, transform: str, tipo: str) -> str:
     """Convierte una transformación de metadatos en SQL concreto."""
 
     transforms = {
@@ -75,7 +74,7 @@ def apply_transform(col_origen: Optional[str], col_destino: str, transform: str,
         "TO_DATE_SAP":       lambda: f"TO_DATE({col_origen}, 'yyyyMMdd')",
         "TO_DATE_ORA":       lambda: f"TO_DATE({col_origen}, 'yyyy-MM-dd')",
         "FLAG_BOOL":         lambda: f"CASE TRIM({col_origen}) WHEN '1' THEN TRUE WHEN 'S' THEN TRUE ELSE FALSE END",
-        "FLAG_BOOL_SN":      lambda: f"CASE UPPER(TRIM({col_origen})) WHEN 'S' THEN TRUE WHEN '1' THEN TRUE ELSE FALSE END",
+        "FLAG_BOOL_SN":      lambda: f"CASE UPPER(TRIM({col_origen})) WHEN 'S' THEN TRUE WHEN '1' THEN TRUE ELSE FALSE END",  # noqa: E501
         "LITERAL_TRUE":      lambda: "TRUE",
         "CURRENT_TIMESTAMP": lambda: "CURRENT_TIMESTAMP()",
         "COALESCE_ZERO":     lambda: (
@@ -119,8 +118,8 @@ FK_LOOKUP_SQL = {
 
 MD5_CONCAT_SQL = {
     "slv_ventas":       "MD5(CONCAT(TRIM(v.id_ticket), '|', TRIM(v.id_producto)))",
-    "slv_stock":        "MD5(CONCAT(CAST(TO_DATE(s.fecha,'yyyy-MM-dd') AS STRING),'|',t.id_tienda,'|',TRIM(s.id_producto)))",
-    "slv_competencia":  "MD5(CONCAT(CAST(TO_DATE(c.fecha,'yyyy-MM-dd') AS STRING),'|',TRIM(c.id_producto_vital),'|',UPPER(TRIM(c.competidor))))",
+    "slv_stock":        "MD5(CONCAT(CAST(TO_DATE(s.fecha,'yyyy-MM-dd') AS STRING),'|',t.id_tienda,'|',TRIM(s.id_producto)))",  # noqa: E501
+    "slv_competencia":  "MD5(CONCAT(CAST(TO_DATE(c.fecha,'yyyy-MM-dd') AS STRING),'|',TRIM(c.id_producto_vital),'|',UPPER(TRIM(c.competidor))))",  # noqa: E501
 }
 
 CALCULATED_SQL = {

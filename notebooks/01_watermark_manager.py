@@ -27,13 +27,11 @@
 # AUTOR: ingenieria-datos | pricing-mvp
 # =============================================================================
 
-from pyspark.sql import SparkSession
-from pyspark.sql.types import (
-    StructType, StructField,
-    StringType, TimestampType, DateType, LongType
-)
-from datetime import datetime, date, timezone
 import logging
+from datetime import UTC, date, datetime
+
+from pyspark.sql import SparkSession
+from pyspark.sql.types import DateType, LongType, StringType, StructField, StructType, TimestampType
 
 logger = logging.getLogger("watermark_manager")
 
@@ -128,7 +126,7 @@ class WatermarkManager:
             pipeline_id: identificador del pipeline
             entidad    : nombre de la tabla Bronze destino
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         # Upsert: si ya existe el pipeline_id lo actualiza, si no lo inserta
         self.spark.sql(f"""
@@ -165,7 +163,7 @@ class WatermarkManager:
             ultima_fecha: fecha más reciente procesada en esta ejecución
             filas       : cantidad de filas cargadas
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         self.spark.sql(f"""
             MERGE INTO {WATERMARK_TABLE} AS target
@@ -198,7 +196,7 @@ class WatermarkManager:
             entidad    : nombre de la tabla Bronze destino
             error      : mensaje de error
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         self.spark.sql(f"""
             MERGE INTO {WATERMARK_TABLE} AS target

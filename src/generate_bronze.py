@@ -18,20 +18,17 @@ por los pipelines de Data Factory. El esquema de salida es idéntico.
 """
 
 import argparse
-import uuid
 import random
+import sys
+import uuid
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from pathlib import Path
-from datetime import datetime, timedelta, date
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from src.config import (
-    cfg, PRODUCTOS, TIENDAS, COMPETIDORES,
-    HISTORIA_MESES, BRONZE_PATH
-)
-
+from src.config import BRONZE_PATH, COMPETIDORES, HISTORIA_MESES, PRODUCTOS, TIENDAS, cfg
 
 # ── Utilidades ────────────────────────────────────────────────────────────────
 
@@ -226,11 +223,11 @@ def gen_tiendas() -> pd.DataFrame:
     brz_tiendas — tabla de referencia manual.
     Esta es la tabla crítica que resuelve la discrepancia entre
     las claves de SAP (id_tienda_sap) y Oracle (id_tienda_oracle).
-    
+
     En producción esta tabla la mantiene el equipo de ingeniería
     en coordinación con IT del cliente. No viene de SAP ni Oracle.
     Se carga una vez y se actualiza solo cuando hay nuevas tiendas.
-    
+
     IMPORTANTE: las claves SAP y Oracle vienen del proyecto.yml,
     donde el cliente debe confirmar el mapeo correcto.
     """
